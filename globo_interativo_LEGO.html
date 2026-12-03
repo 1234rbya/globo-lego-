@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="pt">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LEGO — Rede mundial de produção e distribuição</title>
+<style>
+  :root { color-scheme: dark; --bg:#081426; --panel:#10233b; --text:#f4f7fb; --muted:#a9bad0; --red:#e31b23; --gold:#ffbf3f; --green:#41c77a; --blue:#5bb8ff; }
+  * { box-sizing:border-box }
+  body { margin:0; font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif; background:radial-gradient(circle at 50% 0%,#18385d,#081426 65%); color:var(--text); }
+  header { padding:22px 22px 10px; max-width:1200px; margin:auto; }
+  h1 { margin:0 0 6px; font-size:clamp(22px,4vw,34px); }
+  header p { margin:0; color:var(--muted); line-height:1.45; }
+  .layout { max-width:1200px; margin:auto; padding:14px 18px 24px; display:grid; grid-template-columns:minmax(0,1fr) 310px; gap:16px; }
+  #globeWrap { min-height:560px; height:min(72vh,720px); position:relative; border:1px solid #29415e; border-radius:20px; overflow:hidden; background:radial-gradient(circle at 50% 48%,#112c48,#06101f 70%); }
+  #globeViz { width:100%; height:100%; }
+  .hint { position:absolute; left:14px; bottom:12px; color:#d5e4f5; font-size:12px; background:#071426bb; padding:8px 10px; border-radius:10px; pointer-events:none; }
+  aside { background:#0e2036eF; border:1px solid #29415e; border-radius:20px; padding:16px; align-self:stretch; }
+  aside h2 { font-size:17px; margin:0 0 12px; }
+  .legend { display:grid; gap:9px; font-size:13px; color:#dce7f3; margin-bottom:16px; }
+  .dot { display:inline-block; width:10px; height:10px; border-radius:50%; margin-right:8px; }
+  .factory { background:var(--red) } .future { background:var(--green) } .dc { background:var(--blue) } .futureDc { background:var(--gold) }
+  #details { background:#071629; border:1px solid #29415e; border-radius:14px; padding:13px; min-height:175px; }
+  #details h3 { margin:0 0 8px; font-size:16px; } #details p { color:#c2d1e2; line-height:1.5; font-size:13px; margin:6px 0; }
+  .status { display:inline-block; font-size:11px; font-weight:700; border-radius:20px; padding:5px 8px; background:#243c57; color:#e7f2ff; }
+  .list { margin-top:14px; max-height:220px; overflow:auto; display:grid; gap:6px; }
+  .list button { text-align:left; color:#eaf2fb; border:1px solid #29415e; background:#10243b; padding:9px 10px; border-radius:10px; cursor:pointer; font-size:12px; }
+  .list button:hover { background:#1b3858; }
+  footer { max-width:1200px; margin:auto; padding:0 20px 24px; color:#93a9c2; font-size:11px; line-height:1.5; }
+  a { color:#8dcaff; }
+  @media(max-width:850px) { .layout { grid-template-columns:1fr; } #globeWrap { height:58vh; min-height:390px; } .list { max-height:180px; } }
+</style>
+<script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+<script src="https://unpkg.com/globe.gl"></script>
+</head>
+<body>
+<header>
+  <h1>🌍 LEGO pelo mundo</h1>
+  <p>Globo 3D interativo · fábricas de produção e centros regionais de distribuição</p>
+</header>
+<main class="layout">
+  <section id="globeWrap" aria-label="Globo terrestre interativo">
+    <div id="globeViz"></div>
+    <div class="hint">Arrasta para rodar · aproxima com scroll ou pinça · seleciona um marcador</div>
+  </section>
+  <aside>
+    <h2>Legenda</h2>
+    <div class="legend">
+      <div><span class="dot factory"></span>Fábrica em funcionamento</div>
+      <div><span class="dot future"></span>Fábrica futura / em construção</div>
+      <div><span class="dot dc"></span>Centro de distribuição</div>
+      <div><span class="dot futureDc"></span>Centro de distribuição futuro</div>
+    </div>
+    <div id="details">
+      <h3>Explora os locais</h3>
+      <p>Seleciona um ponto no globo ou na lista para veres o país, o estado e a função da instalação.</p>
+    </div>
+    <div class="list" id="placeList"></div>
+  </aside>
+</main>
+<footer>
+  Mapa educativo. Alguns pontos de centros regionais e instalações cuja morada exata não é publicada estão colocados aproximadamente na cidade ou região indicada; não representam a entrada exata da instalação. As instalações futuras estão claramente identificadas como projetos e não como fábricas em funcionamento. Confirma datas e estados em fontes oficiais LEGO antes de apresentar.
+</footer>
+<script>
+const places = [
+ {name:"Billund — Dinamarca", lat:55.730, lng:9.124, type:"factory", status:"Em funcionamento", role:"Fábrica LEGO na Dinamarca; centro histórico da atividade da empresa.", region:"Europa"},
+ {name:"Kladno — Chéquia", lat:50.147, lng:14.106, type:"factory", status:"Em funcionamento", role:"Fábrica LEGO na Chéquia, com atividades de produção e acabamento.", region:"Europa"},
+ {name:"Nyíregyháza — Hungria", lat:47.955, lng:21.717, type:"factory", status:"Em funcionamento", role:"Fábrica LEGO na Hungria, com atividades de moldagem, processamento e embalagem.", region:"Europa"},
+ {name:"Monterrey — México", lat:25.687, lng:-100.316, type:"factory", status:"Em funcionamento", role:"Complexo fabril LEGO na região de Monterrey, que serve o mercado das Américas. Ponto regional aproximado.", region:"Américas"},
+ {name:"Jiaxing — China", lat:30.746, lng:120.756, type:"factory", status:"Em funcionamento", role:"Fábrica LEGO em Jiaxing, China, que apoia a produção e o abastecimento na Ásia.", region:"Ásia"},
+ {name:"Tan Uyen — Vietname", lat:11.050, lng:106.750, type:"factory", status:"Em funcionamento", role:"Fábrica LEGO no Vietname, na região de Tan Uyen. Marcador regional aproximado.", region:"Ásia"},
+ {name:"Estarreja — Portugal", lat:40.754, lng:-8.570, type:"future", status:"Futura — prevista para 2030", role:"Nova fábrica anunciada para Portugal. Projeto futuro; não está em funcionamento. A localização do marcador é aproximada.", region:"Europa"},
+ {name:"Virginia — Estados Unidos", lat:37.250, lng:-77.400, type:"future", status:"Em construção / prevista", role:"Projeto de nova fábrica LEGO nos Estados Unidos. Marcador regional aproximado.", region:"Américas"},
+ {name:"Tessenderlo — Bélgica", lat:51.067, lng:5.089, type:"dc", status:"Em funcionamento", role:"Centro regional de distribuição LEGO.", region:"Europa"},
+ {name:"Chéquia — centro regional", lat:50.075, lng:14.438, type:"dc", status:"Em funcionamento", role:"Centro regional de distribuição identificado na Chéquia. Cidade indicada apenas como referência aproximada.", region:"Europa"},
+ {name:"China — centro regional", lat:35.862, lng:104.195, type:"dc", status:"Em funcionamento", role:"Centro regional de distribuição na China; localização exata não indicada neste mapa.", region:"Ásia"},
+ {name:"Dong Nai — Vietname", lat:10.950, lng:107.130, type:"dc", status:"Em funcionamento", role:"Centro regional de distribuição no Vietname, para apoiar a região Ásia-Pacífico. Ponto regional aproximado.", region:"Ásia"},
+ {name:"Fort Worth — Estados Unidos", lat:32.756, lng:-97.331, type:"dc", status:"Em funcionamento", role:"Centro regional de distribuição que apoia a rede das Américas.", region:"Américas"},
+ {name:"Virginia — futuro centro regional", lat:37.250, lng:-77.400, type:"futureDc", status:"Futuro / previsto", role:"Projeto de centro regional de distribuição associado à expansão na Virginia. Marcador regional aproximado.", region:"Américas"}
+];
+const colors = {factory:"#e31b23", future:"#41c77a", dc:"#5bb8ff", futureDc:"#ffbf3f"};
+const globe = Globe()(document.getElementById('globeViz'))
+ .globeImageUrl('//unpkg.com/three-globe/example/img/earth-blue-marble.jpg')
+ .bumpImageUrl('//unpkg.com/three-globe/example/img/earth-topology.png')
+ .backgroundColor('rgba(0,0,0,0)')
+ .showAtmosphere(true).atmosphereColor('#69b9ff').atmosphereAltitude(0.18)
+ .pointsData(places)
+ .pointLat(d=>d.lat).pointLng(d=>d.lng)
+ .pointColor(d=>colors[d.type]).pointAltitude(0.025).pointRadius(0.42)
+ .pointLabel(d=>`<div style="background:#071426;color:white;padding:7px 9px;border-radius:8px;border:1px solid #426080"><b>${d.name}</b><br>${d.status}</div>`)
+ .onPointClick(showPlace);
+globe.controls().autoRotate = true;
+globe.controls().autoRotateSpeed = 0.35;
+globe.controls().enableDamping = true;
+function showPlace(d) {
+ document.getElementById('details').innerHTML = `<h3>${d.name}</h3><span class="status">${d.status}</span><p><b>Categoria:</b> ${d.type==='factory'||d.type==='future'?'Produção':'Distribuição'}</p><p><b>Região:</b> ${d.region}</p><p>${d.role}</p>`;
+ globe.pointOfView({lat:d.lat,lng:d.lng,altitude:1.65},900);
+}
+const list = document.getElementById('placeList');
+places.forEach((p,i)=>{
+ const b=document.createElement('button');
+ b.innerHTML=`<span style="color:${colors[p.type]}">●</span> ${p.name}`;
+ b.onclick=()=>showPlace(p);
+ list.appendChild(b);
+});
+function resize(){ const el=document.getElementById('globeWrap'); globe.width(el.clientWidth).height(el.clientHeight); }
+window.addEventListener('resize',resize); resize();
+</script>
+</body>
+</html>
